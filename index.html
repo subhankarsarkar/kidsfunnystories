@@ -109,6 +109,8 @@ a{color:inherit}
 .play:hover .tri{transform:scale(1.12)}
 .play:focus-visible{outline:4px solid var(--sun); outline-offset:-6px}
 .story h3{font-family:var(--display); font-weight:800; font-size:clamp(1.3rem,2.6vw,1.8rem); line-height:1.1; margin:12px 0 8px}
+.wait{position:absolute; left:50%; bottom:12px; transform:translateX(-50%); z-index:2; pointer-events:none;
+  background:rgba(28,26,77,.85); color:#fff; font:800 .95rem var(--display); padding:.3em 1em; border-radius:999px}
 .note{margin:10px 0 0; font:700 .92rem var(--body); color:#b3261e}
 .note:empty{display:none}
 .steps{display:flex; gap:8px; flex-wrap:wrap}
@@ -228,11 +230,14 @@ function playStory(card) {
   const cover = screen.querySelector(".play");
   if (cover) cover.hidden = true;
   const v = document.createElement("video");
-  v.controls = true; v.playsInline = true;
-  screen.appendChild(v);
+  v.controls = true; v.playsInline = true; v.preload = "auto"; v.poster = story.thumb;
+  const wait = document.createElement("div"); wait.className = "wait";
+  screen.append(v, wait);
+  v.addEventListener("playing", () => wait.hidden = true);
+  v.addEventListener("waiting", () => { wait.hidden = false; });
   current = { card, video: v };
   let i = 0;
-  const run = () => { setSteps(card, i); v.src = story.clips[i]; v.play().catch(() => {}); };
+  const run = () => { wait.textContent = "Loading clip " + (i + 1) + "…"; wait.hidden = false; setSteps(card, i); v.src = story.clips[i]; v.play().catch(() => {}); };
   v.addEventListener("ended", () => {
     i++;
     if (i < story.clips.length) run();
@@ -248,7 +253,7 @@ function playStory(card) {
 }
 function resetCard(card, label) {
   const screen = card.querySelector(".screen");
-  screen.querySelectorAll("video").forEach(v => v.remove());
+  screen.querySelectorAll("video,.wait").forEach(v => v.remove());
   const cover = screen.querySelector(".play");
   cover.hidden = false;
   if (label) cover.lastElementChild.textContent = label;
